@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QMainWindow, QStackedWidget
 
@@ -9,6 +9,7 @@ from tab.core.progress import load_timer_progress, save_timer_progress
 from tab.core.timer import PomodoroTimer
 from tab.screens.main import MainScreen
 from tab.screens.splash import SplashScreen
+from tab.widgets.minimized_knot_widget import MinimizedKnotWidget, can_float_over_desktop
 
 THEME_STYLESHEET_PATH = Path(__file__).parent / "styles" / "theme.qss"
 APP_ICON_PATH = Path(__file__).parent / "assets" / "tab_icon.svg"
@@ -27,6 +28,10 @@ class TabApplicationWindow(QMainWindow):
 
     Progress is autosaved every few seconds so a crash loses at most that much; the timer is
     always restored paused.
+
+    Minimising it while the duration runs floats the knot over the desktop
+    (`MinimizedKnotWidget`, only on platforms that allow it); clicking the knot brings the
+    window back.
     """
 
     def __init__(self, settings: PomodoroSettings) -> None:
@@ -45,12 +50,40 @@ class TabApplicationWindow(QMainWindow):
 
         self._splash_screen.continue_requested.connect(self._show_main_screen)
 
+        self._minimized_knot_widget: MinimizedKnotWidget | None = None  # None: platform can't
+        if can_float_over_desktop():
+            self._minimized_knot_widget = MinimizedKnotWidget(self._pomodoro_timer)
+            self._minimized_knot_widget.restore_requested.connect(self.bring_forward)
+
         self._progress_autosave_timer = QTimer(self)
         self._progress_autosave_timer.timeout.connect(self._save_progress)
         self._progress_autosave_timer.start(PROGRESS_AUTOSAVE_INTERVAL_MILLISECONDS)
 
+    def bring_forward(self) -> None:
+        """Un-minimise (keeping maximised or full screen if it was), raise and focus."""
+        self.setWindowState(
+            (self.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive
+        )
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def changeEvent(self, change_event: QEvent) -> None:
+        super().changeEvent(change_event)
+        if (
+            change_event.type() != QEvent.Type.WindowStateChange
+            or self._minimized_knot_widget is None
+        ):
+            return
+        if not self.isMinimized():
+            self._minimized_knot_widget.hide()
+        elif self._pomodoro_timer.is_duration_running:
+            self._minimized_knot_widget.show_on_screen(self.screen())
+
     def closeEvent(self, close_event: QCloseEvent) -> None:
         self._save_progress()
+        if self._minimized_knot_widget is not None:
+            self._minimized_knot_widget.close()  # closing from the taskbar while minimised
         super().closeEvent(close_event)
 
     def _show_main_screen(self) -> None:

@@ -6,10 +6,16 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
 
 ## Contents
 - `tab/__main__.py`: entry point (`tab` console script and `python -m tab`). Builds the `QApplication`, loads the theme and settings.
+  On a Linux Wayland session it runs through XWayland (`QT_QPA_PLATFORM=xcb`, unless you set
+  that variable yourself), since Wayland won't let the minimised knot place itself or stay on top.
+  Qt's xcb plugin needs `libxcb-cursor`; without it the app stays on Wayland, warns on stderr,
+  and runs without the minimised knot.
   Single instance per progress file: a second launch brings the running window forward and exits
   (a `QLocalServer` named after a hash of the progress file path).
 - `tab/app.py`: `TabApplicationWindow`, the top-level window. Switches screens with a `QStackedWidget`,
-  restores timer progress on launch, autosaves it every 5 s and on close.
+  restores timer progress on launch, autosaves it every 5 s and on close. Minimised while the
+  duration runs, it shows the minimised knot; `bring_forward()` restores it (the knot's click and
+  a second launch both use it).
 - `tab/screens/`: full-window screens.
   - `splash.py`: plays the cube-to-"tab" intro with its soundtrack, then continues on its own 3 s
     later (Tab/Space/Enter continue at once and cut the sound). Only clock, painting and keys; the geometry is in `core/cube_to_word_animation.py`.
@@ -40,6 +46,12 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
     it's a fidget toy: drag to turn it any way, flick to set it coasting; drags are ignored
     while the timer runs. Redraws at
     ~30 fps only while something moves; once solid or hidden it stops its frame timer.
+  - `minimized_knot_widget.py`: a second `DurationKnot` in a small frameless, always-on-top
+    card over the desktop, shown only while the window is minimised and the duration runs. Starts
+    in the bottom-right corner of the window's screen; drag to move it (kept on screen,
+    remembered until quit); click to return to the app. Hides itself once the duration stops.
+    `can_float_over_desktop()` says whether the Qt platform allows it (not native Wayland);
+    the window only creates the widget when it does.
   - `session_rating_row.py`: "Rate that session's impact" with the 1/2/3/5/8 chips and a small ×
     at the prompt's top left to skip; used by the Timer and Duration views.
   - `info_article.py`: the "i" button and the dialog it opens, a scrollable Markdown short read

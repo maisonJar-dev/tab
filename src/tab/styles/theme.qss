@@ -224,6 +224,13 @@ QLabel {
     qproperty-farColor: #4A3E2E;
 }
 
+/* The knot floating over the desktop while the window is minimised: a surface card, slightly
+   see-through (#AARRGGBB), with the switcher panel's slate edge. */
+#minimized_knot_widget {
+    qproperty-backgroundColor: #E60F1012;
+    qproperty-borderColor: #2B2D31;
+}
+
 #timer_countdown_label,
 #duration_elapsed_label {
     font-family: "DejaVu Sans Mono", "Courier New", monospace;

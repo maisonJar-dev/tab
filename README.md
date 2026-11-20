@@ -16,6 +16,16 @@ pipx install --python python3.11 .       # from the repo root
 tab
 ```
 
+**Linux Wayland (GNOME, KDE, ...): minimised knot**
+
+The Duration knot floats over the desktop while the window is minimised. On Wayland this runs
+through XWayland, which needs one system library (without it, `tab` still runs, just without the
+floating knot):
+
+```sh
+sudo apt install libxcb-cursor0   # Fedora: sudo dnf install xcb-util-cursor
+```
+
 **Linux (GNOME, KDE, ...): app grid and dock icon**
 
 ```sh

@@ -1,9 +1,11 @@
+import ctypes.util
 import hashlib
+import os
 import sys
 
 from PySide6.QtGui import QIcon
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication
 
 from tab.app import APP_DISPLAY_NAME, APP_ICON_PATH, TabApplicationWindow, load_theme_stylesheet
 from tab.core.config import load_settings
@@ -13,6 +15,7 @@ RUNNING_INSTANCE_CONNECT_TIMEOUT_MILLISECONDS = 500
 
 
 def main() -> None:
+    _use_xwayland_on_wayland_sessions()
     application = QApplication(sys.argv)
     application.setApplicationName("tab")
     application.setApplicationDisplayName(APP_DISPLAY_NAME)
@@ -32,6 +35,28 @@ def main() -> None:
     exit_code = application.exec()
     single_instance_server.close()
     sys.exit(exit_code)
+
+
+def _use_xwayland_on_wayland_sessions() -> None:
+    """Wayland lets no app place its own windows, keep one on top, or reliably know it was
+    minimised: all three are what the minimised knot widget needs. XWayland (Qt's xcb) allows
+    them, but Qt's xcb plugin won't load without libxcb-cursor, so without it the app stays on
+    Wayland (without the minimised knot) and says why. Setting QT_QPA_PLATFORM yourself
+    overrides this."""
+    if (
+        sys.platform != "linux"
+        or os.environ.get("XDG_SESSION_TYPE") != "wayland"
+        or "QT_QPA_PLATFORM" in os.environ
+    ):
+        return
+    if ctypes.util.find_library("xcb-cursor") is None:
+        print(
+            "tab: libxcb-cursor is missing, so the minimised knot is off. "
+            "Install it (Ubuntu/Debian: sudo apt install libxcb-cursor0) to turn it on.",
+            file=sys.stderr,
+        )
+        return
+    os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 
 def _load_app_icon() -> QIcon:
@@ -60,7 +85,7 @@ def _ask_running_instance_to_come_forward(server_name: str) -> bool:
     return is_instance_running
 
 
-def _listen_for_later_launches(server_name: str, window: QMainWindow) -> QLocalServer:
+def _listen_for_later_launches(server_name: str, window: TabApplicationWindow) -> QLocalServer:
     # Nothing answered, so any socket file under this name was left by a crash; clear it.
     QLocalServer.removeServer(server_name)
     single_instance_server = QLocalServer()
@@ -75,14 +100,13 @@ def _listen_for_later_launches(server_name: str, window: QMainWindow) -> QLocalS
     return single_instance_server
 
 
-def _bring_window_forward(single_instance_server: QLocalServer, window: QMainWindow) -> None:
+def _bring_window_forward(
+    single_instance_server: QLocalServer, window: TabApplicationWindow
+) -> None:
     later_launch_connection = single_instance_server.nextPendingConnection()
     later_launch_connection.close()
     later_launch_connection.deleteLater()
-    if window.isMinimized():
-        window.showNormal()  # only when minimised, so a maximised window stays maximised
-    window.raise_()
-    window.activateWindow()
+    window.bring_forward()
 
 
 if __name__ == "__main__":

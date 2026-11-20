@@ -60,6 +60,13 @@ SHORTCUT_GROUPS_BY_COLUMN: list[list[tuple[str, list[Shortcut]]]] = [
             ],
         ),
         (
+            "Minimised knot (duration running)",
+            [
+                Shortcut("Back to Tab", "Click"),
+                Shortcut("Move it", "Drag"),
+            ],
+        ),
+        (
             "Info articles",
             [
                 Shortcut("Scroll", "↑ / ↓"),
