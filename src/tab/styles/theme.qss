@@ -261,6 +261,10 @@ QPushButton:pressed {
     background-color: #1B1C1F;
 }
 
+QPushButton:disabled {
+    color: #8C8E92;
+}
+
 /* Timer controls. Lit (checked) = like the phase wheel's selection band, with a tan icon.
    Start/Pause stay lit to show whether the timer runs; Reset only flashes when pressed. */
 

@@ -38,7 +38,10 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
     phases over an hour add one ring outside the face per lap still to come),
     3 = seconds, 6 = sessions toward the long break, 9 = focus-hours totaliser (12 h per turn).
   - `rotary_picker.py`: drum-style scroll/drag picker (Up/Down too, if the caller gives it focus);
-    used for choosing the phase and, as hours:minutes drum pairs, for the durations in Settings.
+    used for choosing the phase and, through `duration_picker.py`, for hours:minutes.
+  - `duration_picker.py`: `DurationPicker`, an hours:minutes pair of drums (the caller sets the
+    most hours) that expands on hover or keyboard focus; Settings' phase durations and
+    Profile's "Adjust Time".
   - `theme_colors.py`: helpers that let QPainter widgets take their colours from `theme.qss`.
   - `duration_knot.py`: the Duration view's trefoil: dots of varying size flowing along it while
     the duration runs and the knot tumbles in 3D, swelling into one solid tube when paused. Each
@@ -64,7 +67,10 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
     Reset zeroes it without a session, Finish asks for the session's impact rating. An "i"
     beside the clock (in line with Finish's outer edge) opens a short read on the trefoil
     (`assets/trefoil_knot.md`).
-  - `profile.py`: callout cards: today's focus time and sessions; all-time focus, sessions and
+  - `profile.py`: callout cards: today's focus time and sessions, with "Adjust Time" on the left (an
+    hours:minutes pick, for time spent away mid-session) and a red "Reset today"; both take the
+    time off all-time focus and the dial too, and Reset today takes today's sessions off all
+    time (each asks first); all-time focus, sessions and
     Impact Score (average session rating, out of 8), a grey "Since:" date under all-time focus,
     and a red reset that asks you to type "hard work is the goal"; the dial's focus hours (with
     the totaliser reset). Duration sessions count towards all of these too.
@@ -89,7 +95,10 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
 - `tab/core/`: pure Python logic with **no Qt imports**.
   - `timer.py`: Pomodoro state machine and `TimerProgressSnapshot` (the restorable state), including
     today's focus time and sessions (start over when the local date changes), all-time focus, and
-    session ratings (1/2/3/5/8, given during the break after a work session). The long-break cycle
+    session ratings (1/2/3/5/8, given during the break after a work session). Today's focus can
+    be corrected: removing time (the user walked away) or resetting today takes it off today,
+    all time and the dial's totaliser, each stopping at zero; resetting today also takes today's
+    sessions off all time, keeping ratings and the long-break cycle. The long-break cycle
     has its own counter, so resetting all-time stats doesn't move it; the reset restarts the
     all-time "since" date. Also owns the open-ended duration session: a count-up that counts as
     focus while it runs and as a completed session (not toward the long break) when finished.

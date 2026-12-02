@@ -5,7 +5,8 @@ pytest suite for the pure logic in `src/tab/core/`.
 
 ## Contents
 - `test_timer.py`: Pomodoro state machine, today's counters across midnight, ratings, the all-time
-  reset (and that it keeps the break cycle), the duration session (focus, finish, kept separate
+  reset (and that it keeps the break cycle), removing focus time and resetting today (they come
+  off all time and the dial too, keep a running session counting, and reject bad amounts), the duration session (focus, finish, kept separate
   by default, or linked: one clock in work phases, resting in breaks, completing as one session
   from either side; toggling it pauses both), completing a work session early, both Resets (alone or linked), skipping a rating, clock formatting, and how a phase splits into dial laps. Uses a fake clock and a fake date, so no real waiting.
 - `test_config.py`: settings validation and JSON save/load (older files gain new settings at their

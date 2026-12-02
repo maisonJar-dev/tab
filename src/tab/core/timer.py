@@ -250,6 +250,31 @@ class PomodoroTimer:
         self._rated_work_sessions = 0
         self.is_awaiting_session_rating = False  # its session no longer counts
 
+    def remove_focus_seconds_today(self, seconds_to_remove: float) -> None:
+        """Take time that wasn't really focus (the user walked away) off today's focus, and
+        off all-time focus and the dial's totaliser with it (each stops at zero). A running
+        session keeps running; the phase and duration clocks are left alone."""
+        focus_seconds_today = self.focus_seconds_today()  # checks the date first
+        if not 0 < seconds_to_remove <= focus_seconds_today:
+            raise ValueError(
+                f"Can only remove between 0 and today's {focus_seconds_today:.0f} s of focus, "
+                f"got {seconds_to_remove} s"
+            )
+        self._remove_seconds_from_focus_stopwatches(seconds_to_remove)
+
+    def reset_today(self) -> None:
+        """Undo today: its focus time comes off today, all time and the dial, and its completed
+        sessions come off today and all time. Ratings and the long-break cycle are kept."""
+        focus_seconds_today = self.focus_seconds_today()  # checks the date first
+        if focus_seconds_today > 0:
+            self._remove_seconds_from_focus_stopwatches(focus_seconds_today)
+        # Lower after an all-time reset earlier today, so stop at zero.
+        self.completed_work_sessions = max(
+            0, self.completed_work_sessions - self._completed_work_sessions_today
+        )
+        self._completed_work_sessions_today = 0
+        self.is_awaiting_session_rating = False  # its session no longer counts
+
     def start(self) -> None:
         if self._is_work_phase_linked_with_duration():
             self._duration_stopwatch.start()
@@ -306,7 +331,8 @@ class PomodoroTimer:
         if phase_overrun_seconds < 0:
             return False
         if self.current_phase is TimerPhase.WORK:
-            self._remove_overrun_from_focus_stopwatches(phase_overrun_seconds)
+            # The UI polls, so a phase is noticed slightly after it ends; don't count that gap.
+            self._remove_seconds_from_focus_stopwatches(phase_overrun_seconds)
             self._complete_work_session()
         else:
             self.current_phase = self.upcoming_phase()
@@ -394,15 +420,14 @@ class PomodoroTimer:
         self._completed_work_sessions_today = 0
         _restart_from_zero_keeping_run_state(self._focus_today_stopwatch)
 
-    def _remove_overrun_from_focus_stopwatches(self, phase_overrun_seconds: float) -> None:
-        """The UI polls, so a phase is noticed slightly after it ends; don't count that gap."""
+    def _remove_seconds_from_focus_stopwatches(self, seconds_to_remove: float) -> None:
+        """Take the same time off every focus stopwatch, each stopping at zero."""
         for focus_stopwatch in self._focus_stopwatches:
-            # Keeps the run state: a duration started during the phase-end hold keeps counting.
+            # Keeps the run state: a running session (or a duration started during the
+            # phase-end hold) keeps counting.
             was_running = focus_stopwatch.is_running
             focus_stopwatch.pause()
-            trimmed_focus_seconds = max(
-                0.0, focus_stopwatch.elapsed_seconds() - phase_overrun_seconds
-            )
+            trimmed_focus_seconds = max(0.0, focus_stopwatch.elapsed_seconds() - seconds_to_remove)
             focus_stopwatch.reset(trimmed_focus_seconds)
             if was_running:
                 focus_stopwatch.start()

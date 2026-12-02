@@ -410,6 +410,63 @@ def test_reset_all_time_stats_keeps_counting_if_working() -> None:
     assert pomodoro_timer.focus_seconds_all_time() == 300
 
 
+def test_removing_focus_time_today_takes_it_off_today_all_time_and_the_dial() -> None:
+    pomodoro_timer, _, _ = finish_three_rated_work_sessions()
+    pomodoro_timer.remove_focus_seconds_today(20 * 60)
+    assert pomodoro_timer.focus_seconds_today() == 55 * 60
+    assert pomodoro_timer.focus_seconds_all_time() == 55 * 60
+    assert pomodoro_timer.focus_totaliser_seconds() == 55 * 60
+    assert pomodoro_timer.completed_work_sessions_today() == 3
+
+
+def test_removing_focus_time_leaves_other_counters_at_zero_rather_than_negative() -> None:
+    pomodoro_timer, _, _ = finish_three_rated_work_sessions()
+    pomodoro_timer.reset_focus_totaliser()
+    pomodoro_timer.remove_focus_seconds_today(20 * 60)
+    assert pomodoro_timer.focus_totaliser_seconds() == 0
+
+
+def test_removing_focus_time_keeps_counting_if_working() -> None:
+    pomodoro_timer, _, fake_clock = create_timer_with_fake_clock()
+    pomodoro_timer.start()
+    fake_clock.current_seconds += 600
+    pomodoro_timer.remove_focus_seconds_today(400)
+    fake_clock.current_seconds += 100
+    assert pomodoro_timer.focus_seconds_today() == 300
+    assert pomodoro_timer.elapsed_seconds_in_phase() == 700  # the phase clock is left alone
+
+
+@pytest.mark.parametrize("seconds_to_remove", [0, -60, 75 * 60 + 1])
+def test_removing_focus_time_rejects_nothing_or_more_than_today(seconds_to_remove: float) -> None:
+    pomodoro_timer, _, _ = finish_three_rated_work_sessions()
+    with pytest.raises(ValueError):
+        pomodoro_timer.remove_focus_seconds_today(seconds_to_remove)
+    assert pomodoro_timer.focus_seconds_today() == 75 * 60
+
+
+def test_reset_today_removes_todays_focus_and_sessions_everywhere() -> None:
+    pomodoro_timer, _, fake_clock = finish_three_rated_work_sessions()
+    finish_one_work_session(pomodoro_timer, fake_clock)
+    pomodoro_timer.reset_today()
+    assert pomodoro_timer.focus_seconds_today() == 0
+    assert pomodoro_timer.completed_work_sessions_today() == 0
+    assert pomodoro_timer.focus_seconds_all_time() == 0
+    assert pomodoro_timer.completed_work_sessions == 0
+    assert pomodoro_timer.focus_totaliser_seconds() == 0
+    assert not pomodoro_timer.is_awaiting_session_rating
+    assert pomodoro_timer.current_phase is TimerPhase.LONG_BREAK  # the break cycle is kept
+
+
+def test_reset_today_keeps_earlier_days_in_all_time() -> None:
+    pomodoro_timer, _, fake_clock, fake_date = create_timer_with_fake_clock_and_date()
+    finish_one_work_session(pomodoro_timer, fake_clock)
+    fake_date.current_date += timedelta(days=1)
+    finish_one_work_session(pomodoro_timer, fake_clock)
+    pomodoro_timer.reset_today()
+    assert pomodoro_timer.focus_seconds_all_time() == 25 * 60
+    assert pomodoro_timer.completed_work_sessions == 1
+
+
 def test_snapshot_restores_the_break_cycle_after_an_all_time_reset() -> None:
     pomodoro_timer, settings, _ = finish_three_rated_work_sessions()
     pomodoro_timer.reset_all_time_stats()
