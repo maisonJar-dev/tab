@@ -165,7 +165,7 @@ class ProfileView(QWidget):
             _format_hours_and_minutes(self._pomodoro_timer.focus_seconds_all_time())
         )
         self._all_time_stats_since_label.setText(
-            f"Since: {self._pomodoro_timer.all_time_stats_since_date:%m/%d/%Y}"
+            f"Since: {self._pomodoro_timer.all_time_stats_since_date:%Y-%m-%d}"
         )
         average_session_rating = self._pomodoro_timer.average_session_rating()
         self._average_session_rating_label.setText(

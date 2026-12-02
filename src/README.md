@@ -71,7 +71,7 @@ Uses the `src/` layout so tests run against the installed package, not stray fil
     hours:minutes pick, for time spent away mid-session) and a red "Reset today"; both take the
     time off all-time focus and the dial too, and Reset today takes today's sessions off all
     time (each asks first); all-time focus, sessions and
-    Impact Score (average session rating, out of 8), a grey "Since:" date under all-time focus,
+    Impact Score (average session rating, out of 8), a grey "Since:" date (YYYY-MM-DD) under all-time focus,
     and a red reset that asks you to type "hard work is the goal"; the dial's focus hours (with
     the totaliser reset). Duration sessions count towards all of these too.
   - `shortcuts.py`: every key binding and knot gesture as callout cards in two columns, keys drawn
