@@ -30,7 +30,8 @@ class TabApplicationWindow(QMainWindow):
     always restored paused.
 
     Minimising it while the duration runs floats the knot over the desktop
-    (`MinimizedKnotWidget`, only on platforms that allow it); clicking the knot brings the
+    (`MinimizedKnotWidget`, only on platforms that allow it, and only while the
+    "Minimised knot" setting is on); clicking the knot brings the
     window back.
     """
 
@@ -38,6 +39,7 @@ class TabApplicationWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(APP_DISPLAY_NAME)
         self.resize(INITIAL_WINDOW_WIDTH_PIXELS, INITIAL_WINDOW_HEIGHT_PIXELS)
+        self._settings = settings
 
         self._pomodoro_timer = PomodoroTimer(settings, load_timer_progress())
         self._splash_screen = SplashScreen(settings)
@@ -77,7 +79,7 @@ class TabApplicationWindow(QMainWindow):
             return
         if not self.isMinimized():
             self._minimized_knot_widget.hide()
-        elif self._pomodoro_timer.is_duration_running:
+        elif self._settings.is_minimized_knot_enabled and self._pomodoro_timer.is_duration_running:
             self._minimized_knot_widget.show_on_screen(self.screen())
 
     def closeEvent(self, close_event: QCloseEvent) -> None:

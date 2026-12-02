@@ -17,6 +17,8 @@ class PomodoroSettings(BaseModel):
     is_phase_end_notification_enabled: bool = True
     # Work phases and the duration share one clock (break time stays separate). Off by default.
     is_work_linked_with_duration: bool = False
+    # Float the Duration knot over the desktop when the window is minimised mid-duration.
+    is_minimized_knot_enabled: bool = True
 
 
 def default_settings_file_path() -> Path:

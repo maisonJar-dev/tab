@@ -188,6 +188,14 @@ class SettingsView(QWidget):
         link_work_with_duration_checkbox.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         link_work_with_duration_checkbox.setChecked(self._settings.is_work_linked_with_duration)
         link_work_with_duration_checkbox.toggled.connect(self._change_work_duration_linking)
+        minimized_knot_checkbox = QCheckBox("On")
+        minimized_knot_checkbox.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        minimized_knot_checkbox.setChecked(self._settings.is_minimized_knot_enabled)
+        minimized_knot_checkbox.toggled.connect(
+            lambda is_checked: self._update_and_save_setting(
+                "is_minimized_knot_enabled", is_checked
+            )
+        )
         general_card_layout = QVBoxLayout()
         general_card_layout.setSpacing(12)
         general_card_layout.addWidget(create_callout_card_title("General"))
@@ -204,6 +212,9 @@ class SettingsView(QWidget):
             create_callout_card_row(
                 QLabel("Link work and duration"), link_work_with_duration_checkbox
             )
+        )
+        general_card_layout.addLayout(
+            create_callout_card_row(QLabel("Minimised knot"), minimized_knot_checkbox)
         )
         page_layout.addWidget(
             create_callout_card(general_card_layout), alignment=Qt.AlignmentFlag.AlignLeft

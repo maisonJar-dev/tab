@@ -47,3 +47,11 @@ def test_invalid_file_raises_instead_of_falling_back(tmp_path: Path) -> None:
 def test_invalid_assignment_raises() -> None:
     with pytest.raises(ValidationError):
         PomodoroSettings().short_break_duration_minutes = -5
+
+
+def test_minimized_knot_is_on_by_default_and_round_trips_when_off(tmp_path: Path) -> None:
+    settings_file_path = tmp_path / "settings.json"
+    settings_file_path.write_text('{"work_duration_minutes": 30}')
+    assert load_settings(settings_file_path).is_minimized_knot_enabled
+    save_settings(PomodoroSettings(is_minimized_knot_enabled=False), settings_file_path)
+    assert not load_settings(settings_file_path).is_minimized_knot_enabled
